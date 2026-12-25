@@ -126,7 +126,8 @@ export default class WSKernelPicker {
   ) {
     setPreviouslyFocusedElement(this.listView);
     this._kernelSpecFilter = _kernelSpecFilter;
-    const gateways = Config.getJson("gateways") || [];
+    const gateways = Config.getJson("gateways", null);
+    if (gateways === null) return;
 
     if (isEmpty(gateways)) {
       atom.notifications.addError("No remote kernel gateways available", {

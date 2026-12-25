@@ -1,16 +1,46 @@
 const Config = {
-  getJson(key: string, _default: Record<string, any> = {}) {
+  getJson(key: string, _default: Record<string, any> | null = {}) {
     const value = atom.config.get(`Hydrogen.${key}`);
     if (!value || typeof value !== "string") {
-      return _default;
+      return key === "gateways" ? [] : _default;
     }
 
     try {
-      return JSON.parse(value);
+      const parsed = JSON.parse(value);
+      if (key === "gateways") {
+        if (!Array.isArray(parsed)) {
+          throw new Error(
+            "Expected an array of gateways, even for a single server."
+          );
+        }
+        parsed.forEach((gateway, index) => {
+          if (
+            typeof gateway?.name !== "string" ||
+            !gateway.name.trim() ||
+            typeof gateway.options?.baseUrl !== "string" ||
+            !gateway.options.baseUrl.trim()
+          ) {
+            throw new Error(
+              `Gateway ${index + 1} requires a name and options.baseUrl.`
+            );
+          }
+        });
+      } else if (key === "languageMappings" || key === "startupCode") {
+        if (
+          !parsed ||
+          typeof parsed !== "object" ||
+          Array.isArray(parsed) ||
+          Object.values(parsed).some((entry) => typeof entry !== "string")
+        ) {
+          throw new Error("Expected a JSON object with string values.");
+        }
+      }
+      return parsed;
     } catch (error) {
       const message = `Your Hydrogen config is broken: ${key}`;
       atom.notifications.addError(message, {
-        detail: error,
+        detail:
+          error instanceof SyntaxError ? "Expected valid JSON." : error.message,
       });
     }
 
